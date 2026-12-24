@@ -178,6 +178,8 @@ with tab4:
 with tab5:
     from engine.tariff_ui import render_tab5
     render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat)
+    g1, g2, g3 = st.columns(3)
+    for col_box, lbl, m_val, bar_col in [
 
     for col_box, lbl, m_val, bar_col in [
         (g1, "1. Basic Cost Margin (%)", margin_basic_pct, "#2563eb"),
