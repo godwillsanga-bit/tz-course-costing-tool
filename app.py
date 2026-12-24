@@ -185,12 +185,49 @@ with tab5:
     market_attractive_cap = avg_private_comp * 0.92
     recommended_sweet_spot = round(max(target_margin_floor, min(market_attractive_cap, avg_private_comp)), -4)
 
-    st.success(f"💡 **Lead Health Economist Tariff Recommendation:** **TZS {recommended_sweet_spot:,.0f} / year** (Covers New Construction unit cost + 20% profit margin floor of **TZS {target_margin_floor:,.0f}**, while staying competitive against the private peer average of **TZS {avg_private_comp:,.0f}**).")
+        priv_peers = comp_df[comp_df["Category"] == "Private"]["Annual_Tuition_TZS"]
+    avg_private_comp = priv_peers.mean() if not priv_peers.empty else proposed_yr1_tuition
+    target_margin = st.slider("Target Institutional Profit Margin (%)", 5, 40, 20) / 100.0
 
-    bench_df = pd.concat([comp_df[["Institution", "Category", "Annual_Tuition_TZS"]], pd.DataFrame([
-        {"Institution": "OUR LOCAL TARIFF (Yr 1)", "Category": "Our Tariff", "Annual_Tuition_TZS": proposed_yr1_tuition},
-        {"Institution": "Break-Even (Owned)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Owned_TZS"]},
-        {"Institution": "Break-Even (Rented)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Rented_TZS"]},
-        {"Institution": "Break-Even (New Build)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_NewBuild_TZS"]},
-    ])], ignore_index=True)
+    # 1. Basic Cash Operating Cost + Profit Margin (Excludes Sunk/New Build CAPEX)
+    basic_cash_unit_cost = steady_row["Unit_Cost_Owned_TZS"] * 0.78  # strips non-cash building depreciation
+    tariff_basic_cash = round((basic_cash_unit_cost / (1.0 - target_margin)), -4)
+    margin_vs_comp_1 = ((tariff_basic_cash - avg_private_comp) / avg_private_comp) * 100
+
+    # 2. Competitor-Anchored Tariff (8% below Private Peers) & Resulting Profit Margin
+    tariff_market_comp = round(avg_private_comp * 0.92, -4)
+    actual_profit_at_comp = tariff_market_comp - basic_cash_unit_cost
+    actual_margin_at_comp = (actual_profit_at_comp / tariff_market_comp) * 100 if tariff_market_comp > 0 else 0
+
+    # 3. Full Economic / New Construction Cost + Profit Margin
+    tariff_full_build = round((steady_row["Unit_Cost_NewBuild_TZS"] / (1.0 - target_margin)), -4)
+    margin_vs_comp_3 = ((tariff_full_build - avg_private_comp) / avg_private_comp) * 100
+
+    st.markdown("### 🎯 Lead Health Economist: 3-Option Tariff & Profit Decision Matrix")
+    t1, t2, t3 = st.columns(3)
+    with t1:
+        st.info(
+            f"**1. Basic Operating Cost + {target_margin*100:.0f}% Profit**\n\n"
+            f"### TZS {tariff_basic_cash:,.0f} / yr\n"
+            f"- **Cash Unit Cost:** TZS {basic_cash_unit_cost:,.0f}\n"
+            f"- **Profit Margin:** **{target_margin*100:.1f}%** (TZS {tariff_basic_cash - basic_cash_unit_cost:,.0f}/student)\n"
+            f"- **Vs. Competitors:** **{margin_vs_comp_1:+.1f}%** {'(Below Peers ✅)' if margin_vs_comp_1 <= 0 else '(Above Peers ⚠️)'}"
+        )
+    with t2:
+        st.success(
+            f"**2. Competitor-Anchored (8% Below Peers)**\n\n"
+            f"### TZS {tariff_market_comp:,.0f} / yr\n"
+            f"- **Private Peer Avg:** TZS {avg_private_comp:,.0f}\n"
+            f"- **Net Operating Margin:** **{actual_margin_at_comp:.1f}%** (TZS {actual_profit_at_comp:,.0f}/student)\n"
+            f"- **Position:** **-8.0% Below Competitors** (High Enrollment 🚀)"
+        )
+    with t3:
+        st.warning(
+            f"**3. Full New-Build + {target_margin*100:.0f}% Profit**\n\n"
+            f"### TZS {tariff_full_build:,.0f} / yr\n"
+            f"- **New-Build Unit Cost:** TZS {steady_row['Unit_Cost_NewBuild_TZS']:,.0f}\n"
+            f"- **Profit Margin:** **{target_margin*100:.1f}%** (TZS {tariff_full_build - steady_row['Unit_Cost_NewBuild_TZS']:,.0f}/student)\n"
+            f"- **Vs. Competitors:** **{margin_vs_comp_3:+.1f}%** (Requires Premium Differentiation)"
+        )
+
     st.plotly_chart(px.bar(bench_df.sort_values("Annual_Tuition_TZS"), x="Annual_Tuition_TZS", y="Institution", color="Category", orientation="h"), use_container_width=True)
