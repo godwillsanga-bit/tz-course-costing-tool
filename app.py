@@ -152,3 +152,45 @@ proj_df, steady_row, be, appr = results["projections"], results["projections"].i
 with tab4:
     st.subheader(f"Steady-State Unit Cost, Break-Even & 10-Yr NPV (Year {int(steady_row['Year'])} — {steady_row['Active_Students']:.0f} Students)")
     m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Local Tariff (Yr 1–3)", f"TZS {proposed_yr1_tuition:,.0f}", f"Yr 10: TZS {proj_df.iloc[-1]['Local_Tuition_TZS']:,.0f}")
+    m2.metric("Unit Cost: Owned (A)", f"TZS {steady_row['Unit_Cost_Owned_TZS']:,.0f}", f"Break-Even: {int(be['BreakEven_Students_Owned'])} students")
+    m3.metric("Unit Cost: Rented (B)", f"TZS {steady_row['Unit_Cost_Rented_TZS']:,.0f}", f"Break-Even: {int(be['BreakEven_Students_Rented'])} students")
+    m4.metric("Unit Cost: New Build (C)", f"TZS {steady_row['Unit_Cost_NewBuild_TZS']:,.0f}", f"Break-Even: {int(be['BreakEven_Students_NewBuild'])} students")
+    a1, a2, a3 = st.columns(3)
+    a1.metric("Owned 10-Yr NPV", f"TZS {appr['NPV_Owned_TZS']:,.0f}", f"IRR: {appr['IRR_Owned_%']:.1f}%")
+    a2.metric("Rented 10-Yr NPV", f"TZS {appr['NPV_Rented_TZS']:,.0f}", f"IRR: {appr['IRR_Rented_%']:.1f}%")
+    a3.metric("New Build 10-Yr NPV", f"TZS {appr['NPV_NewBuild_TZS']:,.0f}", f"IRR: {appr['IRR_NewBuild_%']:.1f}%")
+
+    fig_unit = go.Figure()
+    for col, name, color, dash in [("Local_Tuition_TZS", "Local Tuition", "#1f77b4", "solid"), ("Unit_Cost_Owned_TZS", "Unit Cost (Owned)", "#2ca02c", "dash"), ("Unit_Cost_Rented_TZS", "Unit Cost (Rented)", "#ff7f0e", "dash"), ("Unit_Cost_NewBuild_TZS", "Unit Cost (New Build)", "#d62728", "dash")]:
+        fig_unit.add_trace(go.Scatter(x=proj_df["Year"], y=proj_df[col], name=name, line=dict(color=color, dash=dash)))
+    st.plotly_chart(fig_unit, use_container_width=True)
+    st.dataframe(proj_df, use_container_width=True)
+
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        proj_df.to_excel(writer, sheet_name="10Yr_Projections", index=False)
+        results["priced_curriculum"].to_excel(writer, sheet_name="AutoPriced_Curriculum", index=False)
+        edited_catalog.to_excel(writer, sheet_name="TZ_Price_Catalog", index=False)
+        edited_staff.to_excel(writer, sheet_name="Staff_Payroll", index=False)
+    st.download_button("📥 Download Complete Board Pack (.xlsx)", buf.getvalue(), "Tanzania_Course_MicroCosting_BoardPack.xlsx")
+
+with tab5:
+    st.subheader("Tanzania Market Tariff Positioning & HESLB Alignment")
+    comp_df = st.data_editor(get_default_competitors(), num_rows="dynamic", use_container_width=True)
+
+    priv_peers = comp_df[comp_df["Category"] == "Private"]["Annual_Tuition_TZS"]
+    avg_private_comp = priv_peers.mean() if not priv_peers.empty else proposed_yr1_tuition
+    target_margin_floor = steady_row["Unit_Cost_NewBuild_TZS"] * 1.20
+    market_attractive_cap = avg_private_comp * 0.92
+    recommended_sweet_spot = round(max(target_margin_floor, min(market_attractive_cap, avg_private_comp)), -4)
+
+    st.success(f"💡 **Lead Health Economist Tariff Recommendation:** **TZS {recommended_sweet_spot:,.0f} / year** (Covers New Construction unit cost + 20% profit margin floor of **TZS {target_margin_floor:,.0f}**, while staying competitive against the private peer average of **TZS {avg_private_comp:,.0f}**).")
+
+    bench_df = pd.concat([comp_df[["Institution", "Category", "Annual_Tuition_TZS"]], pd.DataFrame([
+        {"Institution": "OUR LOCAL TARIFF (Yr 1)", "Category": "Our Tariff", "Annual_Tuition_TZS": proposed_yr1_tuition},
+        {"Institution": "Break-Even (Owned)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Owned_TZS"]},
+        {"Institution": "Break-Even (Rented)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Rented_TZS"]},
+        {"Institution": "Break-Even (New Build)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_NewBuild_TZS"]},
+    ])], ignore_index=True)
+    st.plotly_chart(px.bar(bench_df.sort_values("Annual_Tuition_TZS"), x="Annual_Tuition_TZS", y="Institution", color="Category", orientation="h"), use_container_width=True)
