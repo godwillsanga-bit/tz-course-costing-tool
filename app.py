@@ -123,3 +123,7 @@ with tab3:
     with f1:
         lecture_m2_per_student = st.number_input("Lecture m² / Student", value=1.8, step=0.1)
         lab_m2_per_student = st.number_input("Lab m² / Student", value=3.2, step=0.2)
+with tab5:
+    from engine.tariff_ui import render_tab5
+    render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat, program_name, regulator, proj_df, appr)
+    
