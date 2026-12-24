@@ -1,9 +1,9 @@
 Package_Code,Resource_Category,Package_Description,Tanzanian_Price_Source,Unit_Basis,Unit_Cost_TZS
-LAB-NONE,Lab_Consumables,Pure Theory / Classroom Only (Handouts & Marker Supplies),College Stationery Framework,Per_Lab_Hour,0
-LAB-COMP,Lab_Consumables,Computer / Statistical Software Lab (Stata/R/SPSS Licenses & Printing),ICT Procurement Quote,Per_Lab_Hour,1200
-LAB-WET-BASIC,Lab_Consumables,Basic Wet / Skills Lab (Gloves, Reagents, Glassware Breakage, Disposables),MSD & GPSA Catalog,Per_Lab_Hour,3500
-LAB-CLINICAL-ADV,Lab_Consumables,Advanced Clinical / Diagnostic Lab (Test Kits, Sterile Consumables, Simulation),MSD Catalog & Supplier Quote,Per_Lab_Hour,6500
-FLD-NONE,Field_Clinical,No Off-Campus Fieldwork or Clinical Rotation,N/A,Per_Field_Hour,0
-FLD-LOCAL-COUNCIL,Field_Clinical,Local Municipal / Council Fieldwork (Dodoma DC/CC Host & Logbook Fee),Council MoU Rate,Per_Field_Hour,800
-FLD-RRH-CLINICAL,Field_Clinical,Regional / Zonal Referral Hospital Clinical Rotation (Bench & Preceptor Fee),MoH / Hospital Clinical MoU,Per_Field_Hour,1500
-FLD-UPCOUNTRY,Field_Clinical,Upcountry / Rural District Placement (Host Bench Fee & Coordination),District Health Office MoU,Per_Field_Hour,1200
+LAB-NONE,Lab_Consumables,Pure Theory and Classroom Only (Handouts and Marker Supplies),College Stationery Framework,Per_Lab_Hour,0
+LAB-COMP,Lab_Consumables,Computer and Statistical Software Lab (Stata/R/SPSS Licenses),ICT Procurement Quote,Per_Lab_Hour,1200
+LAB-WET-BASIC,Lab_Consumables,Basic Wet and Skills Lab (Gloves Reagents Glassware and Disposables),MSD and GPSA Catalog,Per_Lab_Hour,3500
+LAB-CLINICAL-ADV,Lab_Consumables,Advanced Clinical and Diagnostic Lab (Test Kits and Simulation),MSD Catalog and Supplier Quote,Per_Lab_Hour,6500
+FLD-NONE,Field_Clinical,No Off-Campus Fieldwork or Clinical Rotation,None,Per_Field_Hour,0
+FLD-LOCAL-COUNCIL,Field_Clinical,Local Municipal and Council Fieldwork (Dodoma DC/CC Host Fee),Council MoU Rate,Per_Field_Hour,800
+FLD-RRH-CLINICAL,Field_Clinical,Regional and Zonal Referral Hospital Clinical Rotation,MoH and Hospital Clinical MoU,Per_Field_Hour,1500
+FLD-UPCOUNTRY,Field_Clinical,Upcountry and Rural District Placement (Host Bench Fee),District Health Office MoU,Per_Field_Hour,1200
