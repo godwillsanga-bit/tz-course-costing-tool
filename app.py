@@ -1,8 +1,10 @@
 import io
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
 from engine.costing_engine import price_curriculum_from_catalog, run_10_year_projection
 from engine.defaults import get_default_catalog, get_default_competitors, get_default_curriculum, get_default_staff
 from engine.parser import parse_uploaded_curriculum
