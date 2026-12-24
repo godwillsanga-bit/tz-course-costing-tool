@@ -1,0 +1,7 @@
+Module_Code,Module_Name,Year_of_Study,Semester,Credits,Lecture_Hrs,Tutorial_Hrs,Lab_Practical_Hrs,Field_Clinical_Hrs,Lab_Package,Field_Package
+HEM101,Foundations of Health Economics and Financing,1,1,12,45,15,0,0,LAB-NONE,FLD-NONE
+HEM102,Biostatistics and Epidemiological Methods,1,1,12,30,15,30,0,LAB-COMP,FLD-NONE
+HEM103,Health Systems and Policy Analysis in Tanzania,1,2,10,40,10,0,15,LAB-NONE,FLD-LOCAL-COUNCIL
+HEM201,Economic Evaluation and HTA,2,1,15,30,15,45,0,LAB-COMP,FLD-NONE
+HEM202,Hospital Costing and Resource Allocation,2,1,12,30,10,15,30,LAB-WET-BASIC,FLD-RRH-CLINICAL
+HEM203,Field Practicum and Applied Research Project,2,2,18,10,10,0,120,LAB-COMP,FLD-UPCOUNTRY
