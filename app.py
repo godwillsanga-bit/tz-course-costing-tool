@@ -178,7 +178,7 @@ with tab4:
 with tab5:
     from engine.tariff_ui import render_tab5
     render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat)
-        g1, g2, g3 = st.columns(3)
+    g1, g2, g3 = st.columns(3)
     gauges = [(g1, "1. Basic Cost Margin (%)", margin_basic_pct, "#2563eb"), (g2, "2. Competitive Margin (%)", margin_comp_pct, "#16a34a"), (g3, "3. New-Build Margin (%)", margin_build_pct, "#d97706")]
     for col_box, lbl, m_val, bar_col in gauges:
         fig_g = go.Figure(go.Indicator(mode="gauge+number", value=m_val, number={"suffix": "%", "font": {"size": 22}}, title={"text": lbl, "font": {"size": 13}}, gauge={"axis": {"range": [0, 100]}, "bar": {"color": bar_col}}))
