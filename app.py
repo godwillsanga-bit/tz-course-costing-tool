@@ -182,4 +182,21 @@ with tab2:
 
 with tab3:
     fac_params = render_tab3()
+params = {**fac_params, "program_years": program_years, "annual_intake": annual_intake, "attrition_rate": attrition_rate, "staff_student_ratio": ssr, "proposed_yr1_tuition": proposed_yr1_tuition, "intl_student_share": intl_student_share, "intl_yr1_tuition_usd": intl_yr1_tuition_usd, "usd_to_tzs_rate": usd_to_tzs_rate, "stepped_pricing": stepped_pricing, "step_increase_pct": step_increase_pct, "fee_leakage_rate": fee_leakage_rate, "discount_rate": discount_rate, "inf_salary": inf_salary, "inf_imported": inf_imported, "inf_local": inf_local, "include_input_vat": include_input_vat, "nssf_psssf_rate": 0.10, "sdl_rate": 0.035, "wcf_rate": 0.005, "curriculum_dev_workshop_cost": curriculum_dev_workshop_cost, "regulator_accreditation_fee": regulator_accreditation_fee, "professional_council_fee": professional_council_fee, "part_time_share": part_time_share, "part_time_hourly_rate": part_time_hourly_rate, "supervision_per_diem": supervision_per_diem, "external_examiner_base": 6_000_000, "exam_printing_per_student": 25_000, "equipment_it_capex": equipment_it_capex, "equipment_useful_life": equipment_useful_life, "equipment_maint_rate": 0.07, "central_admin_overhead_base": central_admin_overhead_base, "marketing_launch_budget": marketing_launch_budget, "marketing_steady_budget": marketing_launch_budget * 0.4, "student_support_per_head": 65_000, "regulator_qa_fee_per_student": 20_000, "contingency_buffer_rate": 0.05, "annual_utilities_base": 14_000_000, "utilities_per_student": 35_000}
+results = run_10_year_projection(edited_curriculum, edited_catalog, edited_staff, params)
+proj_df, steady_row, appr = results["projections"], results["projections"].iloc[min(program_years - 1, 9)], results["appraisal"]
 
+with st.sidebar:
+    st.divider()
+    if st.button("☁️ Save All Changes Permanently", use_container_width=True):
+        ok1 = save_df_to_github(edited_curriculum, "data/curriculum_template.csv", "Save curriculum")
+        ok2 = save_df_to_github(edited_staff, "data/staff_roster.csv", "Save staff")
+        ok3 = save_df_to_github(edited_catalog, "data/price_catalog.csv", "Save catalog")
+        st.success("Saved permanently to GitHub Cloud!") if (ok1 and ok2 and ok3) else st.warning("Add GITHUB_TOKEN in Streamlit Secrets to enable cloud save.")
+
+with tab4:
+    render_tab4(results, steady_row, proposed_yr1_tuition, edited_catalog, edited_staff)
+
+with tab5:
+    render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat, program_name, regulator, proj_df, appr)
+    
