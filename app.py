@@ -24,10 +24,10 @@ if not st.session_state.authenticated:
             unsafe_allow_html=True,
         )
         with st.form("hepia_login_form"):
-            admin_user = st.text_input("Admin Username", placeholder="HEPIA_Admin")
+            admin_user = st.text_input("Admin Username", placeholder="hepia_admin")
             admin_pwd = st.text_input("Admin Password", type="password", placeholder="••••••••")
             if st.form_submit_button("Access HEPIA EduCost Portal →", use_container_width=True):
-                if admin_user.strip().lower() == "hepia_admin" and admin_pwd == "HEPIA@2026":
+                if admin_user.strip().lower() == "hepia_admin" and admin_pwd == "HEPIA2026":
                     st.session_state.authenticated = True
                     st.rerun()
                 else:
