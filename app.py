@@ -176,73 +176,9 @@ with tab4:
     st.download_button("📥 Download Complete Board Pack (.xlsx)", buf.getvalue(), "Tanzania_Course_MicroCosting_BoardPack.xlsx")
 
 with tab5:
-    st.subheader("🎯 Tanzania Market Tariff Positioning & Dynamic Profit Simulator")
-    comp_df = st.data_editor(get_default_competitors(), num_rows="dynamic", use_container_width=True)
+    from engine.tariff_ui import render_tab5
+    render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat)
 
-    priv_peers = comp_df[comp_df["Category"] == "Private"]["Annual_Tuition_TZS"]
-    avg_private_comp = priv_peers.mean() if not priv_peers.empty else proposed_yr1_tuition
-
-    s_col1, s_col2 = st.columns(2)
-    with s_col1:
-        target_margin = st.slider("1. Fluctuate Target Profit Margin (%)", 1, 50, 20, 1) / 100.0
-    with s_col2:
-        comp_undercut = st.slider("2. Undercut Private Competitors By (%)", 2, 25, 8, 1) / 100.0
-
-    # Option 1: Basic Operating Cost (Excl. Non-Cash Building Depreciation) + Fluctuating Profit Margin
-    basic_cash_unit_cost = steady_row["Unit_Cost_Owned_TZS"] * 0.78
-    tariff_basic = round((basic_cash_unit_cost / (1.0 - target_margin)), -4)
-    profit_basic = tariff_basic - basic_cash_unit_cost
-    margin_basic_pct = (profit_basic / tariff_basic) * 100 if tariff_basic > 0 else 0.0
-    vs_comp_1 = ((tariff_basic - avg_private_comp) / avg_private_comp) * 100
-
-    # Option 2: Below Competitors + Positive Profit (Incremental / Marginal Cost Basis + Scale Target)
-    tariff_comp = round(avg_private_comp * (1.0 - comp_undercut), -4)
-    # Direct marginal cost per student (consumables, clinical host, exams, QA, utilities)
-    incremental_unit_cost = (
-        results["priced_curriculum"]["Total_Module_Direct_Cost_Per_Student_TZS"].sum() / program_years
-    ) * (1.18 if include_input_vat else 1.0) + 145_000
-    profit_comp = tariff_comp - incremental_unit_cost
-    margin_comp_pct = (profit_comp / tariff_comp) * 100 if tariff_comp > 0 else 0.0
-    # Students needed for full fixed-cost profit at this competitive tariff
-    fixed_pool = max(0.0, (basic_cash_unit_cost - incremental_unit_cost) * steady_row["Active_Students"])
-    scale_students_needed = int(round((fixed_pool / max(1.0, profit_comp * (1.0 - target_margin)))))
-
-    # Option 3: Full Capital & New Construction Cost + Fluctuating Profit Margin
-    tariff_build = round((steady_row["Unit_Cost_NewBuild_TZS"] / (1.0 - target_margin)), -4)
-    profit_build = tariff_build - steady_row["Unit_Cost_NewBuild_TZS"]
-    margin_build_pct = (profit_build / tariff_build) * 100 if tariff_build > 0 else 0.0
-    vs_comp_3 = ((tariff_build - avg_private_comp) / avg_private_comp) * 100
-
-    def render_kpi_card(title, tariff, unit_cost, profit_tzs, margin_pct, comp_note, scale_note, accent_hex):
-        badge_bg = "#dcfce7" if margin_pct >= 0 else "#fee2e2"
-        badge_fg = "#166534" if margin_pct >= 0 else "#991b1b"
-        st.markdown(
-            f"""
-            <div style="background:#ffffff; border-left:6px solid {accent_hex}; border-radius:12px; padding:18px; box-shadow:0 4px 12px rgba(0,0,0,0.08); margin-bottom:12px;">
-                <div style="font-size:13px; font-weight:700; color:#475569; text-transform:uppercase;">{title}</div>
-                <div style="font-size:26px; font-weight:800; color:#0f172a; margin:6px 0;">TZS {tariff:,.0f} <span style="font-size:13px; font-weight:500; color:#64748b;">/ yr</span></div>
-                <div style="display:inline-block; background:{badge_bg}; color:{badge_fg}; font-weight:700; font-size:13px; padding:4px 10px; border-radius:20px; margin-bottom:10px;">
-                    PROFIT: {margin_pct:+.1f}% Margin (TZS {profit_tzs:,.0f}/student)
-                </div>
-                <div style="font-size:13px; color:#334155; line-height:1.5;">
-                    • <b>Cost Base:</b> TZS {unit_cost:,.0f} / student<br>
-                    • <b>Competitor Link:</b> {comp_note}<br>
-                    • <b>Strategic Insight:</b> {scale_note}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        render_kpi_card("1. Basic Operating Cost + Profit", tariff_basic, basic_cash_unit_cost, profit_basic, margin_basic_pct, f"{vs_comp_1:+.1f}% vs. Private Peers", f"Guaranteed {target_margin*100:.0f}% cash profit at current intake", "#2563eb")
-    with c2:
-        render_kpi_card("2. Below Competitors + Positive Profit", tariff_comp, incremental_unit_cost, profit_comp, margin_comp_pct, f"-{comp_undercut*100:.0f}% Below Peers (Avg TZS {avg_private_comp:,.0f})", f"Full fixed-cost profit at {scale_students_needed} active students", "#16a34a")
-    with c3:
-        render_kpi_card("3. Full New-Build + Profit", tariff_build, steady_row["Unit_Cost_NewBuild_TZS"], profit_build, margin_build_pct, f"{vs_comp_3:+.1f}% vs. Private Peers", f"Covers new construction + {target_margin*100:.0f}% profit", "#d97706")
-
-    g1, g2, g3 = st.columns(3)
     for col_box, lbl, m_val, bar_col in [
         (g1, "1. Basic Cost Margin (%)", margin_basic_pct, "#2563eb"),
         (g2, "2. Competitive Margin (%)", margin_comp_pct, "#16a34a"),
