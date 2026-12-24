@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from engine.costing_engine import price_curriculum_from_catalog, run_10_year_projection
 from engine.defaults import get_default_catalog, get_default_competitors, get_default_curriculum, get_default_staff
+from engine.parser import parse_uploaded_curriculum
 
 st.set_page_config(page_title="Tanzania Course Micro-Costing & Tariff Engine", page_icon="🎓", layout="wide")
 
@@ -13,7 +14,7 @@ for key, fn in [("catalog_df", get_default_catalog), ("curriculum_df", get_defau
         st.session_state[key] = fn()
 
 st.title("🎓 Tanzania Academic Program Micro-Costing & 10-Year Tariff Engine")
-st.markdown("**Lead Health Economist Decision Support System** — Automated Curriculum-to-Catalog Micro-Costing, Teaching & Non-Teaching Payroll, Multi-Facility Appraisal (Owned vs. Rented vs. New Build), and 10-Year Tariff Optimization.")
+st.markdown("**Lead Health Economist Decision Support System** — Raw Curriculum Auto-Parser (PDF/Word/Excel/CSV), Teaching & Non-Teaching Payroll, Multi-Facility Appraisal, and 10-Year Tariff Optimization.")
 
 with st.sidebar:
     st.header("1. Program & Enrollment")
@@ -53,10 +54,16 @@ lab_codes = edited_catalog[edited_catalog["Resource_Category"] == "Lab_Consumabl
 field_codes = edited_catalog[edited_catalog["Resource_Category"] == "Field_Clinical"]["Package_Code"].tolist()
 
 with tab1:
-    st.subheader("Curriculum Syllabus & Auto-Calculated Direct Module Costs")
-    curr_up = st.file_uploader("Upload Curriculum CSV", type=["csv"], key="curr_up")
+    st.subheader("Upload Raw Curriculum (PDF, Word, Excel, or CSV) — Auto-Extracts & Tags Modules")
+    curr_up = st.file_uploader("Drop Raw Curriculum Document Here", type=["pdf", "docx", "xlsx", "xls", "csv"], key="curr_up")
     if curr_up:
-        st.session_state.curriculum_df = pd.read_csv(curr_up)
+        parsed_df = parse_uploaded_curriculum(curr_up)
+        if not parsed_df.empty:
+            st.session_state.curriculum_df = parsed_df
+            st.success(f"Auto-extracted and classified {len(parsed_df)} modules from {curr_up.name}!")
+        else:
+            st.warning("Could not detect standard module tables automatically—edit rows manually below or upload as CSV/Excel.")
+
     edited_curriculum = st.data_editor(
         st.session_state.curriculum_df, num_rows="dynamic", use_container_width=True, key="curr_ed",
         column_config={"Lab_Package": st.column_config.SelectboxColumn("Lab_Package", options=lab_codes), "Field_Package": st.column_config.SelectboxColumn("Field_Package", options=field_codes)},
@@ -124,5 +131,3 @@ proj_df, steady_row, be, appr = results["projections"], results["projections"].i
 with tab4:
     st.subheader(f"Steady-State Unit Cost, Break-Even & 10-Yr NPV (Year {int(steady_row['Year'])} — {steady_row['Active_Students']:.0f} Students)")
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Local Tariff (Yr 1–3)", f"TZS {proposed_yr1_tuition:,.0f}", f"Yr 10: TZS {proj_df.iloc[-1]['Local_Tuition_TZS']:,.0f}")
-    m2.metric("Unit Cost: Owned (A)", f"TZS {steady_row['Unit_Cost_Owned_TZS']:,.0f}", f"Break-Even: {int(be['BreakEven_Students_Owned'])} students")
