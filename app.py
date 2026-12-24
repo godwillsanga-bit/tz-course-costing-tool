@@ -13,11 +13,27 @@ st.set_page_config(page_title="Tanzania Course Micro-Costing & Tariff Engine", p
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 if not st.session_state.authenticated:
-    pwd = st.text_input("🔒 Enter Institutional Access Passcode:", type="password")
-    if pwd == "Dodoma2026":
-        st.session_state.authenticated = True
-        st.rerun()
+    _, col_login, _ = st.columns([1, 2, 1])
+    with col_login:
+        st.markdown(
+            '<div style="background:#ffffff;border-top:6px solid #1e3a8a;border-radius:12px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,0.10);text-align:center;margin-top:30px;">'
+            '<div style="font-size:13px;font-weight:700;color:#1e3a8a;letter-spacing:1px;">HEPIA INSTITUTIONAL PORTAL</div>'
+            '<div style="font-size:22px;font-weight:800;color:#0f172a;margin:6px 0;">HEPIA Admin Login</div>'
+            '<div style="font-size:13px;color:#64748b;margin-bottom:10px;">Health Economics & Program Costing Decision System</div></div>',
+            unsafe_allow_html=True,
+        )
+        with st.form("hepia_login_form"):
+            admin_user = st.text_input("Admin Username", placeholder="e.g., HEPIA_Admin")
+            admin_pwd = st.text_input("Admin Password", type="password")
+            submitted = st.form_submit_button("Sign In to HEPIA Portal", use_container_width=True)
+            if submitted:
+                if admin_user.strip().lower() == "hepia_admin" and admin_pwd == "HEPIA@2026":
+                    st.session_state.authenticated = True
+                    st.rerun()
+                else:
+                    st.error("Invalid HEPIA Admin credentials. Please try again.")
     st.stop()
+
 
 for key, fn in [("catalog_df", get_default_catalog), ("curriculum_df", get_default_curriculum), ("staff_df", get_default_staff)]:
     if key not in st.session_state:
