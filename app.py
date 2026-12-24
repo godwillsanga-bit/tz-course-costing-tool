@@ -50,7 +50,17 @@ st.title("🏛️ HEPIA EduCost — Academic Program Costing & Tariff Portal")
 
 st.markdown("**Lead Health Economist Decision Support System** — Raw Curriculum Auto-Parser (PDF/Word/Excel/CSV), Teaching & Non-Teaching Payroll, Multi-Facility Appraisal, and 10-Year Tariff Optimization.")
 
-with st.sidebar:    st.divider()
+with st.sidebar:
+    st.divider()
+    if st.button("☁️ Save All Changes Permanently", use_container_width=True):
+        ok1 = save_df_to_github(edited_curriculum, "data/curriculum_template.csv", "Auto-save curriculum")
+        ok2 = save_df_to_github(edited_staff, "data/staff_roster.csv", "Auto-save staff roster")
+        ok3 = save_df_to_github(edited_catalog, "data/price_catalog.csv", "Auto-save price catalog")
+        if ok1 and ok2 and ok3:
+            st.success("Saved permanently to GitHub Cloud!")
+        else:
+            st.warning("Add GITHUB_TOKEN in Streamlit Secrets to enable cloud save.")
+
     if st.button("☁️ Save All Changes Permanently", use_container_width=True):
         ok1 = save_df_to_github(edited_curriculum, "data/curriculum_template.csv", "Auto-save curriculum")
         ok2 = save_df_to_github(edited_staff, "data/staff_roster.csv", "Auto-save staff roster")
