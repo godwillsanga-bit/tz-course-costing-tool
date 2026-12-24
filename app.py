@@ -7,6 +7,7 @@ import streamlit as st
 from engine.costing_engine import price_curriculum_from_catalog, run_10_year_projection
 from engine.defaults import get_default_catalog, get_default_competitors, get_default_curriculum, get_default_staff
 from engine.parser import parse_uploaded_curriculum
+from engine.github_sync import load_from_github_or_default, save_df_to_github
 
 st.set_page_config(page_title="HEPIA EduCost | Program Costing & Tariff Portal", page_icon="🏛️", layout="wide")
 
