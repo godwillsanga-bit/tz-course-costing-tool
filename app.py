@@ -178,58 +178,49 @@ with tab4:
 with tab5:
     st.subheader("🎯 Tanzania Market Tariff Positioning & Dynamic Profit Simulator")
     comp_df = st.data_editor(get_default_competitors(), num_rows="dynamic", use_container_width=True)
-
     priv_peers = comp_df[comp_df["Category"] == "Private"]["Annual_Tuition_TZS"]
-    avg_private_comp = priv_peers.mean() if not priv_peers.empty else proposed_yr1_tuition
+    avg_comp = priv_peers.mean() if not priv_peers.empty else proposed_yr1_tuition
 
     s1, s2 = st.columns(2)
-    with s1:
-        target_margin = st.slider("1. Fluctuate Target Profit Margin (%)", 1, 50, 20, 1) / 100.0
-    with s2:
-        comp_undercut = st.slider("2. Undercut Private Competitors By (%)", 2, 25, 8, 1) / 100.0
+    target_margin = s1.slider("1. Fluctuate Target Profit Margin (%)", 1, 50, 20, 1) / 100.0
+    comp_undercut = s2.slider("2. Undercut Private Competitors By (%)", 2, 25, 8, 1) / 100.0
 
-    basic_cash_unit = steady_row["Unit_Cost_Owned_TZS"] * 0.78
-    tariff_basic = round((basic_cash_unit / (1.0 - target_margin)), -4)
-    profit_basic = tariff_basic - basic_cash_unit
-    margin_basic_pct = (profit_basic / tariff_basic) * 100 if tariff_basic > 0 else 0.0
-    vs_comp_1 = ((tariff_basic - avg_private_comp) / avg_private_comp) * 100
+    basic_cost = steady_row["Unit_Cost_Owned_TZS"] * 0.78
+    tariff_1 = round((basic_cost / (1.0 - target_margin)), -4)
+    prof_1 = tariff_1 - basic_cost
+    m_1 = (prof_1 / tariff_1) * 100 if tariff_1 > 0 else 0.0
 
-    tariff_comp = round(avg_private_comp * (1.0 - comp_undercut), -4)
-    inc_unit = (results["priced_curriculum"]["Total_Module_Direct_Cost_Per_Student_TZS"].sum() / program_years) * (1.18 if include_input_vat else 1.0) + 145_000
-    fixed_pool = max(0.0, (basic_cash_unit - inc_unit) * steady_row["Active_Students"])
-    req_students = int(np.ceil(fixed_pool / max(1.0, (tariff_comp * (1.0 - target_margin)) - inc_unit)))
-    opt_unit_2 = inc_unit + (fixed_pool / max(1, req_students))
-    net_profit_comp = tariff_comp - opt_unit_2
-    net_margin_comp_pct = (net_profit_comp / tariff_comp) * 100 if tariff_comp > 0 else 0.0
+    tariff_2 = round(avg_comp * (1.0 - comp_undercut), -4)
+    inc_u = (results["priced_curriculum"]["Total_Module_Direct_Cost_Per_Student_TZS"].sum() / program_years) * (1.18 if include_input_vat else 1.0) + 145_000
+    f_pool = max(0.0, (basic_cost - inc_u) * steady_row["Active_Students"])
+    req_n = int(np.ceil(f_pool / max(1.0, (tariff_2 * (1.0 - target_margin)) - inc_u)))
+    opt_u2 = inc_u + (f_pool / max(1, req_n))
+    prof_2 = tariff_2 - opt_u2
+    m_2 = (prof_2 / tariff_2) * 100 if tariff_2 > 0 else 0.0
 
-    tariff_build = round((steady_row["Unit_Cost_NewBuild_TZS"] / (1.0 - target_margin)), -4)
-    profit_build = tariff_build - steady_row["Unit_Cost_NewBuild_TZS"]
-    margin_build_pct = (profit_build / tariff_build) * 100 if tariff_build > 0 else 0.0
-    vs_comp_3 = ((tariff_build - avg_private_comp) / avg_private_comp) * 100
+    tariff_3 = round((steady_row["Unit_Cost_NewBuild_TZS"] / (1.0 - target_margin)), -4)
+    prof_3 = tariff_3 - steady_row["Unit_Cost_NewBuild_TZS"]
+    m_3 = (prof_3 / tariff_3) * 100 if tariff_3 > 0 else 0.0
 
-    def render_card(title, tariff, cost_base, prof, m_pct, c_note, s_note, hex_col):
-        bg, fg = ("#dcfce7", "#166534") if m_pct >= 0 else ("#fee2e2", "#991b1b")
-        st.markdown(f'<div style="background:#fff;border-left:6px solid {hex_col};border-radius:12px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin-bottom:10px;"><div style="font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;">{title}</div><div style="font-size:24px;font-weight:800;color:#0f172a;margin:4px 0;">TZS {tariff:,.0f} <span style="font-size:12px;color:#64748b;">/ yr</span></div><div style="display:inline-block;background:{bg};color:{fg};font-weight:700;font-size:12px;padding:3px 10px;border-radius:20px;margin-bottom:8px;">NET PROFIT: {m_pct:+.1f}% (TZS {prof:,.0f}/student)</div><div style="font-size:12px;color:#334155;line-height:1.5;">• <b>Fully-Loaded Cost Base:</b> TZS {cost_base:,.0f}<br>• <b>Competitor Position:</b> {c_note}<br>• <b>Scale Insight:</b> {s_note}</div></div>', unsafe_allow_html=True)
+    def kpi_box(col, title, t_val, c_val, p_val, m_val, note1, note2, hex_c):
+        bg, fg = ("#dcfce7", "#166534") if m_val >= 0 else ("#fee2e2", "#991b1b")
+        col.markdown(f'<div style="background:#fff;border-left:6px solid {hex_c};border-radius:12px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);margin-bottom:10px;"><div style="font-size:12px;font-weight:700;color:#475569;">{title}</div><div style="font-size:24px;font-weight:800;color:#0f172a;">TZS {t_val:,.0f} / yr</div><div style="display:inline-block;background:{bg};color:{fg};font-weight:700;font-size:12px;padding:3px 10px;border-radius:20px;margin:6px 0;">NET PROFIT: {m_val:+.1f}% (TZS {p_val:,.0f}/student)</div><div style="font-size:12px;color:#334155;">• <b>Cost Base:</b> TZS {c_val:,.0f}<br>• <b>Market:</b> {note1}<br>• <b>Insight:</b> {note2}</div></div>', unsafe_allow_html=True)
 
     c1, c2, c3 = st.columns(3)
-    with c1:
-        render_card("1. Basic Operating + Profit", tariff_basic, basic_cash_unit, profit_basic, margin_basic_pct, f"{vs_comp_1:+.1f}% vs. Peers", f"Guaranteed {target_margin*100:.0f}% cash profit at current intake", "#2563eb")
-    with c2:
-        render_card("2. Below Peers + True Net Profit", tariff_comp, opt_unit_2, net_profit_comp, net_margin_comp_pct, f"-{comp_undercut*100:.0f}% Below Peers (TZS {avg_private_comp:,.0f})", f"Full net profit at {req_students} active students ({int(np.ceil(req_students/program_years))}/yr intake)", "#16a34a")
-    with c3:
-        render_card("3. Full New-Build + Profit", tariff_build, steady_row["Unit_Cost_NewBuild_TZS"], profit_build, margin_build_pct, f"{vs_comp_3:+.1f}% vs. Peers", f"Covers new build + {target_margin*100:.0f}% profit", "#d97706")
+    kpi_box(c1, "1. BASIC OPERATING + PROFIT", tariff_1, basic_cost, prof_1, m_1, f"{((tariff_1-avg_comp)/avg_comp)*100:+.1f}% vs. Peers", f"Guaranteed {target_margin*100:.0f}% cash profit", "#2563eb")
+    kpi_box(c2, "2. BELOW PEERS + TRUE NET PROFIT", tariff_2, opt_u2, prof_2, m_2, f"-{comp_undercut*100:.0f}% Below Peers (TZS {avg_comp:,.0f})", f"Full net profit at {req_n} students ({int(np.ceil(req_n/program_years))}/yr)", "#16a34a")
+    kpi_box(c3, "3. FULL NEW-BUILD + PROFIT", tariff_3, steady_row["Unit_Cost_NewBuild_TZS"], prof_3, m_3, f"{((tariff_3-avg_comp)/avg_comp)*100:+.1f}% vs. Peers", f"Covers new build + {target_margin*100:.0f}% profit", "#d97706")
 
     g1, g2, g3 = st.columns(3)
-    gauges = [(g1, "1. Basic Cost Margin (%)", margin_basic_pct, "#2563eb"), (g2, "2. Competitive Net Margin (%)", net_margin_comp_pct, "#16a34a"), (g3, "3. New-Build Margin (%)", margin_build_pct, "#d97706")]
-    for col_box, lbl, m_val, bar_col in gauges:
-        fig_g = go.Figure(go.Indicator(mode="gauge+number", value=m_val, number={"suffix": "%", "font": {"size": 22}}, title={"text": lbl, "font": {"size": 13}}, gauge={"axis": {"range": [0, 100]}, "bar": {"color": bar_col}}))
-        fig_g.update_layout(height=200, margin=dict(l=15, r=15, t=35, b=10))
-        col_box.plotly_chart(fig_g, use_container_width=True)
+    for box, lbl, val, clr in [(g1, "1. Basic Margin (%)", m_1, "#2563eb"), (g2, "2. Competitive Net Margin (%)", m_2, "#16a34a"), (g3, "3. New-Build Margin (%)", m_3, "#d97706")]:
+        fig = go.Figure(go.Indicator(mode="gauge+number", value=val, number={"suffix": "%", "font": {"size": 22}}, title={"text": lbl, "font": {"size": 13}}, gauge={"axis": {"range": [0, 100]}, "bar": {"color": clr}}))
+        fig.update_layout(height=200, margin=dict(l=15, r=15, t=35, b=10))
+        box.plotly_chart(fig, use_container_width=True)
 
     bench_df = pd.concat([comp_df[["Institution", "Category", "Annual_Tuition_TZS"]], pd.DataFrame([
         {"Institution": "OUR LOCAL TARIFF (Yr 1)", "Category": "Our Tariff", "Annual_Tuition_TZS": proposed_yr1_tuition},
-        {"Institution": "1. Basic Cost + Profit", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_basic},
-        {"Institution": "2. Below Peers (+Net Profit)", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_comp},
+        {"Institution": "1. Basic Cost + Profit", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_1},
+        {"Institution": "2. Below Peers (+Net Profit)", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_2},
         {"Institution": "Break-Even (Owned)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Owned_TZS"]},
         {"Institution": "Break-Even (Rented)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Rented_TZS"]},
         {"Institution": "Break-Even (New Build)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_NewBuild_TZS"]},
