@@ -1,14 +1,11 @@
-import io
-import numpy as np
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
 import streamlit as st
 from engine.costing_engine import price_curriculum_from_catalog, run_10_year_projection
-from engine.defaults import get_default_catalog, get_default_competitors, get_default_curriculum, get_default_staff
+from engine.defaults import get_default_catalog, get_default_curriculum, get_default_staff
 from engine.github_sync import load_from_github_or_default, save_df_to_github
 from engine.parser import parse_uploaded_curriculum
-from engine.report_gen import build_layperson_table, generate_word_brief
+from engine.tabs_ui import render_tab3, render_tab4
+from engine.tariff_ui import render_tab5
 
 st.set_page_config(page_title="HEPIA EduCost | Program Costing & Tariff Portal", page_icon="🏛️", layout="wide")
 
@@ -22,7 +19,7 @@ if not st.session_state.authenticated:
             admin_user = st.text_input("Admin Username", placeholder="hepia_admin")
             admin_pwd = st.text_input("Admin Password", type="password", placeholder="••••••••")
             if st.form_submit_button("Access HEPIA EduCost Portal →", use_container_width=True):
-                if admin_user.strip().lower() == "hepia_admin" and admin_pwd == "hepia2026":
+                if admin_user.strip().lower() == "hepia_admin" and admin_pwd.strip().lower() == "hepia2026":
                     st.session_state.authenticated = True
                     st.rerun()
                 else:
@@ -43,7 +40,6 @@ with st.sidebar:
     annual_intake = st.number_input("Target Annual Intake", 15, 500, 60, 5)
     attrition_rate = st.slider("Annual Attrition (%)", 0.0, 20.0, 5.0, 0.5) / 100.0
     ssr = st.number_input("Regulatory Staff-to-Student Ratio (1:N)", 10, 60, 25)
-
     st.header("2. Dual-Tier Tariff Strategy")
     proposed_yr1_tuition = st.number_input("Local Tariff Yr 1 (TZS)", 500_000, 15_000_000, 2_450_000, 50_000)
     intl_student_share = st.slider("International Share (%)", 0.0, 30.0, 5.0, 1.0) / 100.0
@@ -52,7 +48,6 @@ with st.sidebar:
     stepped_pricing = st.checkbox("3-Year Stepped Tariff Adjustment", True)
     step_increase_pct = st.slider("Step Increase Every 3 Yrs (%)", 5.0, 25.0, 14.0, 1.0) / 100.0
     fee_leakage_rate = st.slider("Fee Default / Bursary Leakage (%)", 0.0, 15.0, 4.0, 0.5) / 100.0
-
     st.header("3. Tanzania Macro & Statutory")
     discount_rate = st.slider("BoT Discount Rate (%)", 3.0, 12.0, 6.25, 0.25) / 100.0
     inf_salary = st.slider("Salary Escalation (%/yr)", 2.0, 12.0, 5.5, 0.5) / 100.0
@@ -73,13 +68,13 @@ lab_codes = edited_catalog[edited_catalog["Resource_Category"] == "Lab_Consumabl
 field_codes = edited_catalog[edited_catalog["Resource_Category"] == "Field_Clinical"]["Package_Code"].tolist()
 
 with tab1:
-    st.subheader("Upload Raw Curriculum (PDF, Word, Excel, or CSV) — Auto-Extracts & Tags Modules")
+    st.subheader("Upload Raw Curriculum (PDF, Word, Excel, or CSV)")
     curr_up = st.file_uploader("Drop Raw Curriculum Document Here", type=["pdf", "docx", "xlsx", "xls", "csv"], key="curr_up")
     if curr_up:
         parsed_df = parse_uploaded_curriculum(curr_up)
         if not parsed_df.empty:
             st.session_state.curriculum_df = parsed_df
-            st.success(f"Auto-extracted and classified {len(parsed_df)} modules from {curr_up.name}!")
+            st.success(f"Auto-extracted {len(parsed_df)} modules from {curr_up.name}!")
     edited_curriculum = st.data_editor(st.session_state.curriculum_df, num_rows="dynamic", use_container_width=True, key="curr_ed", column_config={"Lab_Package": st.column_config.SelectboxColumn("Lab_Package", options=lab_codes), "Field_Package": st.column_config.SelectboxColumn("Field_Package", options=field_codes)})
     priced_preview = price_curriculum_from_catalog(edited_curriculum, edited_catalog)
     with st.expander("🔍 View Auto-Calculated Direct Module Costs (From Tab 6 Catalog)", expanded=True):
@@ -108,22 +103,11 @@ with tab2:
     if st.button("⚡ Auto-Populate Full-Time & Part-Time Roster from Curriculum"):
         pt_hrs = round(tot_contact * (pt_split / 100.0))
         ft_ftes = max(2, int(round((tot_contact - pt_hrs) / 380.0)))
-        auto_rows = [
-            {"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Senior Lecturer / Coordinator", "Headcount": 1, "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 4_100_000, "Monthly_Allowances_TZS": 500_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0},
-            {"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Lecturer (Full-Time)", "Headcount": max(1, ft_ftes - 1), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 2_900_000, "Monthly_Allowances_TZS": 300_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0},
-            {"Category": "Teaching", "Employment_Type": "Part-Time", "Role_Title": "Visiting Specialist / Part-Time Lecturer", "Headcount": max(1, int(round(pt_hrs / 60.0))), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 0, "Monthly_Allowances_TZS": 0, "Annual_Contact_Hrs": 60, "Hourly_Rate_TZS": 45_000},
-        ] + get_default_staff()[get_default_staff()["Category"] != "Teaching"].to_dict("records")
+        auto_rows = [{"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Senior Lecturer / Coordinator", "Headcount": 1, "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 4_100_000, "Monthly_Allowances_TZS": 500_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0}, {"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Lecturer (Full-Time)", "Headcount": max(1, ft_ftes - 1), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 2_900_000, "Monthly_Allowances_TZS": 300_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0}, {"Category": "Teaching", "Employment_Type": "Part-Time", "Role_Title": "Visiting Specialist / Part-Time Lecturer", "Headcount": max(1, int(round(pt_hrs / 60.0))), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 0, "Monthly_Allowances_TZS": 0, "Annual_Contact_Hrs": 60, "Hourly_Rate_TZS": 45_000}] + get_default_staff()[get_default_staff()["Category"] != "Teaching"].to_dict("records")
         st.session_state.staff_df = pd.DataFrame(auto_rows)
         st.rerun()
     edited_staff = st.data_editor(st.session_state.staff_df, num_rows="dynamic", use_container_width=True, key="staff_ed", column_config={"Category": st.column_config.SelectboxColumn("Category", options=["Teaching", "Program-Support", "Central-Admin"]), "Employment_Type": st.column_config.SelectboxColumn("Employment_Type", options=["Full-Time", "Part-Time"])})
 
 with tab3:
-    st.subheader("Multi-Facility Costing (Owned vs. Rented vs. New Construction)")
-    f1, f2, f3, f4 = st.columns(4)
-    with f1:
-        lecture_m2_per_student = st.number_input("Lecture m² / Student", value=1.8, step=0.1)
-        lab_m2_per_student = st.number_input("Lab m² / Student", value=3.2, step=0.2)
-with tab5:
-    from engine.tariff_ui import render_tab5
-    render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat, program_name, regulator, proj_df, appr)
-    
+    fac_params = render_tab3()
+
