@@ -10,6 +10,14 @@ from engine.defaults import get_default_catalog, get_default_competitors, get_de
 from engine.parser import parse_uploaded_curriculum
 
 st.set_page_config(page_title="Tanzania Course Micro-Costing & Tariff Engine", page_icon="🎓", layout="wide")
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+if not st.session_state.authenticated:
+    pwd = st.text_input("🔒 Enter Institutional Access Passcode:", type="password")
+    if pwd == "Dodoma2026":
+        st.session_state.authenticated = True
+        st.rerun()
+    st.stop()
 
 for key, fn in [("catalog_df", get_default_catalog), ("curriculum_df", get_default_curriculum), ("staff_df", get_default_staff)]:
     if key not in st.session_state:
