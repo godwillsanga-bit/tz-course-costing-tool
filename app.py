@@ -228,3 +228,15 @@ with tab5:
         {"Institution": "Break-Even (New Build)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_NewBuild_TZS"]},
     ])], ignore_index=True)
     st.plotly_chart(px.bar(bench_df.sort_values("Annual_Tuition_TZS"), x="Annual_Tuition_TZS", y="Institution", color="Category", orientation="h", title="Market Tariff Positioning vs. Internal Cost Floors (TZS)"), use_container_width=True)
+    from engine.report_gen import build_layperson_table, generate_word_brief
+    st.markdown("### 📋 Plain-Language Management Interpretation Table")
+    lay_df = build_layperson_table(program_name, steady_row, tariff_1, prof_1, m_1, tariff_2, prof_2, m_2, req_n, program_years, tariff_3, prof_3, m_3, avg_comp)
+    st.table(lay_df)
+
+    word_bytes = generate_word_brief(program_name, regulator, proj_df, lay_df, appr)
+    st.download_button(
+        label="📄 Download Executive Policy Brief (.docx Word Report)",
+        data=word_bytes,
+        file_name="Tanzania_Course_Tariff_Executive_Brief.docx",
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
