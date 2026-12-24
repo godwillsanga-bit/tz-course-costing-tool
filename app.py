@@ -3,10 +3,12 @@ import streamlit as st
 from engine.costing_engine import price_curriculum_from_catalog, run_10_year_projection
 from engine.defaults import get_default_catalog, get_default_curriculum, get_default_staff
 from engine.github_sync import load_from_github_or_default, save_df_to_github
-from engine.parser import parse_uploaded_curriculum
+from engine.parser import parse_raw_curriculum_text, parse_uploaded_curriculum
 from engine.tariff_ui import render_tab5
 
 st.set_page_config(page_title="HEPIA EduCost | Program Costing & Tariff Portal", page_icon="🏛️", layout="wide")
+
+
 def render_tab3():
     st.subheader("Multi-Facility Costing (Owned vs. Rented vs. New Construction)")
     f1, f2, f3, f4 = st.columns(4)
@@ -81,6 +83,7 @@ def render_tab4(results, steady_row, proposed_yr1_tuition, edited_catalog, edite
         "Tanzania_Course_MicroCosting_BoardPack.xlsx",
     )
 
+
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 if not st.session_state.authenticated:
@@ -98,7 +101,11 @@ if not st.session_state.authenticated:
                     st.error("Invalid HEPIA Admin credentials.")
     st.stop()
 
-for key, path, fn in [("catalog_df", "data/price_catalog.csv", get_default_catalog), ("curriculum_df", "data/curriculum_template.csv", get_default_curriculum), ("staff_df", "data/staff_roster.csv", get_default_staff)]:
+for key, path, fn in [
+    ("catalog_df", "data/price_catalog.csv", get_default_catalog),
+    ("curriculum_df", "data/curriculum_template.csv", get_default_curriculum),
+    ("staff_df", "data/staff_roster.csv", get_default_staff),
+]:
     if key not in st.session_state:
         st.session_state[key] = load_from_github_or_default(path, fn)
 
@@ -127,7 +134,14 @@ with st.sidebar:
     inf_local = st.slider("Local CPI / Utilities (%/yr)", 2.0, 10.0, 4.2, 0.2) / 100.0
     include_input_vat = st.checkbox("Include Non-Recoverable 18% Input VAT", True)
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["📚 1. Curriculum", "👥 2. Staff Payroll", "🏢 3. Facilities", "📊 4. 10-Yr Model & NPV", "🎯 5. Competitors & Profit", "🏷️ 6. TZ Price Catalog"])
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    "📚 1. Curriculum",
+    "👥 2. Staff Payroll",
+    "🏢 3. Facilities",
+    "📊 4. 10-Yr Model & NPV",
+    "🎯 5. Competitors & Profit",
+    "🏷️ 6. TZ Price Catalog",
+])
 
 with tab6:
     st.subheader("Master Tanzania Unit Price Catalog (MSD, GPSA & Hospital MoU Benchmarks)")
@@ -160,48 +174,3 @@ with tab1:
             height=130,
             placeholder="Paste curriculum table or module list (e.g., GST 04101 Communication Skills 10 30 15 0)..."
         )
-        if st.button("⚡ Extract Modules from Pasted Text", use_container_width=True):
-            parsed_paste = parse_raw_curriculum_text(raw_curr_text)
-            if not parsed_paste.empty:
-                st.session_state.curriculum_df = parsed_paste
-                st.success(f"Auto-extracted {len(parsed_paste)} modules from pasted text!")
-                st.rerun()
-            else:
-                st.warning("No module codes detected in the pasted text. Ensure each module line starts with a module code (e.g., GST 04101 or BHE 101).")
-
-
-
-with tab2:
-    st.subheader("Explicit Full-Time & Part-Time Payroll (Teaching, Support & Central Admin)")
-    tot_contact = (edited_curriculum["Lecture_Hrs"] + edited_curriculum["Tutorial_Hrs"] + edited_curriculum["Lab_Practical_Hrs"]).sum()
-    rec_lecturers = max(3, int(round(tot_contact / 380.0)))
-    pt_split = st.slider("Target Part-Time Teaching Share for Auto-Fill (%)", 0, 50, 20)
-    st.info(f"Curriculum Diagnostic: **{int(tot_contact)} total contact hours** → Recommends **{rec_lecturers} Total Teaching FTEs** plus Support & Shared Central Admin.")
-    if st.button("⚡ Auto-Populate Full-Time & Part-Time Roster from Curriculum"):
-        pt_hrs = round(tot_contact * (pt_split / 100.0))
-        ft_ftes = max(2, int(round((tot_contact - pt_hrs) / 380.0)))
-        auto_rows = [{"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Senior Lecturer / Coordinator", "Headcount": 1, "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 4_100_000, "Monthly_Allowances_TZS": 500_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0}, {"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Lecturer (Full-Time)", "Headcount": max(1, ft_ftes - 1), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 2_900_000, "Monthly_Allowances_TZS": 300_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0}, {"Category": "Teaching", "Employment_Type": "Part-Time", "Role_Title": "Visiting Specialist / Part-Time Lecturer", "Headcount": max(1, int(round(pt_hrs / 60.0))), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 0, "Monthly_Allowances_TZS": 0, "Annual_Contact_Hrs": 60, "Hourly_Rate_TZS": 45_000}] + get_default_staff()[get_default_staff()["Category"] != "Teaching"].to_dict("records")
-        st.session_state.staff_df = pd.DataFrame(auto_rows)
-        st.rerun()
-    edited_staff = st.data_editor(st.session_state.staff_df, num_rows="dynamic", use_container_width=True, key="staff_ed", column_config={"Category": st.column_config.SelectboxColumn("Category", options=["Teaching", "Program-Support", "Central-Admin"]), "Employment_Type": st.column_config.SelectboxColumn("Employment_Type", options=["Full-Time", "Part-Time"])})
-
-with tab3:
-    fac_params = render_tab3()
-params = {**fac_params, "program_years": program_years, "annual_intake": annual_intake, "attrition_rate": attrition_rate, "staff_student_ratio": ssr, "proposed_yr1_tuition": proposed_yr1_tuition, "intl_student_share": intl_student_share, "intl_yr1_tuition_usd": intl_yr1_tuition_usd, "usd_to_tzs_rate": usd_to_tzs_rate, "stepped_pricing": stepped_pricing, "step_increase_pct": step_increase_pct, "fee_leakage_rate": fee_leakage_rate, "discount_rate": discount_rate, "inf_salary": inf_salary, "inf_imported": inf_imported, "inf_local": inf_local, "include_input_vat": include_input_vat, "nssf_psssf_rate": 0.10, "sdl_rate": 0.035, "wcf_rate": 0.005, "curriculum_dev_workshop_cost": curriculum_dev_workshop_cost, "regulator_accreditation_fee": regulator_accreditation_fee, "professional_council_fee": professional_council_fee, "part_time_share": part_time_share, "part_time_hourly_rate": part_time_hourly_rate, "supervision_per_diem": supervision_per_diem, "external_examiner_base": 6_000_000, "exam_printing_per_student": 25_000, "equipment_it_capex": equipment_it_capex, "equipment_useful_life": equipment_useful_life, "equipment_maint_rate": 0.07, "central_admin_overhead_base": central_admin_overhead_base, "marketing_launch_budget": marketing_launch_budget, "marketing_steady_budget": marketing_launch_budget * 0.4, "student_support_per_head": 65_000, "regulator_qa_fee_per_student": 20_000, "contingency_buffer_rate": 0.05, "annual_utilities_base": 14_000_000, "utilities_per_student": 35_000}
-results = run_10_year_projection(edited_curriculum, edited_catalog, edited_staff, params)
-proj_df, steady_row, appr = results["projections"], results["projections"].iloc[min(program_years - 1, 9)], results["appraisal"]
-
-with st.sidebar:
-    st.divider()
-    if st.button("☁️ Save All Changes Permanently", use_container_width=True):
-        ok1 = save_df_to_github(edited_curriculum, "data/curriculum_template.csv", "Save curriculum")
-        ok2 = save_df_to_github(edited_staff, "data/staff_roster.csv", "Save staff")
-        ok3 = save_df_to_github(edited_catalog, "data/price_catalog.csv", "Save catalog")
-        st.success("Saved permanently to GitHub Cloud!") if (ok1 and ok2 and ok3) else st.warning("Add GITHUB_TOKEN in Streamlit Secrets to enable cloud save.")
-
-with tab4:
-    render_tab4(results, steady_row, proposed_yr1_tuition, edited_catalog, edited_staff)
-
-with tab5:
-    render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat, program_name, regulator, proj_df, appr)
-    
