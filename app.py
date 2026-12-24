@@ -4,13 +4,10 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-
 from engine.costing_engine import price_curriculum_from_catalog, run_10_year_projection
 from engine.defaults import get_default_catalog, get_default_competitors, get_default_curriculum, get_default_staff
 from engine.parser import parse_uploaded_curriculum
 
-st.set_page_config(page_title="Tanzania Course Micro-Costing & Tariff Engine", page_icon="🎓", layout="wide")
-if "authenticated" not in st.session_state:
 st.set_page_config(page_title="HEPIA EduCost | Program Costing & Tariff Portal", page_icon="🏛️", layout="wide")
 
 if "authenticated" not in st.session_state:
@@ -36,6 +33,7 @@ if not st.session_state.authenticated:
                 else:
                     st.error("Invalid HEPIA Admin credentials. Please try again.")
     st.stop()
+
 
 
 
