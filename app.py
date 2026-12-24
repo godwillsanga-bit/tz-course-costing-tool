@@ -167,10 +167,8 @@ with tab1:
                 st.rerun()
             else:
                 st.warning(msg)
-
     with paste_col:
-        raw_curr_text = st.text_area(
-            "Or Paste Raw Curriculum Text Here (as-is)",
-            height=130,
-            placeholder="Paste curriculum table or module list (e.g., GST 04101 Communication Skills 10 30 15 0)..."
-        )
+        raw_curr_text = st.text_area("Or Paste Raw Curriculum Text Here (as-is)", height=130)
+        if st.button("⚡ Extract Modules from Pasted Text", use_container_width=True):
+            parsed_paste = parse_raw_curriculum_text(raw_curr_text)
+            if not parsed_paste.empty:
