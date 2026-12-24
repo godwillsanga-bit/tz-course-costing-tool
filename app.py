@@ -87,19 +87,29 @@ with tab1:
         marketing_launch_budget = st.number_input("Yrs 1–2 Marketing (TZS/yr)", value=15_000_000, step=1_000_000)
 
 with tab2:
-    st.subheader("Explicit Teaching, Program-Support & Shared Central Admin Payroll")
+    st.subheader("Explicit Full-Time & Part-Time Payroll (Teaching, Support & Central Admin)")
     tot_contact = (edited_curriculum["Lecture_Hrs"] + edited_curriculum["Tutorial_Hrs"] + edited_curriculum["Lab_Practical_Hrs"]).sum()
     rec_lecturers = max(3, int(round(tot_contact / 380.0)))
-    st.info(f"Curriculum Diagnostic: **{int(tot_contact)} total contact hours** → Recommends at least **{rec_lecturers} Full-Time Teaching FTEs** (at 380 hrs/yr workload) plus dedicated Lab/Clinical support and shared Central Admin (Accountants, Admissions, QA).")
-    if st.button("⚡ Auto-Populate Recommended Teaching & Admin Roster from Curriculum"):
+    pt_split = st.slider("Target Part-Time Teaching Share for Auto-Fill (%)", 0, 50, 20)
+    st.info(f"Curriculum Diagnostic: **{int(tot_contact)} total contact hours** → Recommends **{rec_lecturers} Total Teaching FTEs** (split between Full-Time salaried faculty and Part-Time hourly specialists) plus Support & Central Admin.")
+    if st.button("⚡ Auto-Populate Full-Time & Part-Time Roster from Curriculum"):
+        pt_hrs = round(tot_contact * (pt_split / 100.0))
+        ft_ftes = max(2, int(round((tot_contact - pt_hrs) / 380.0)))
         auto_rows = [
-            {"Category": "Teaching", "Role_Title": "Senior Lecturer / Program Coordinator", "Headcount": 1, "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 4_100_000, "Monthly_Allowances_TZS": 500_000},
-            {"Category": "Teaching", "Role_Title": "Lecturer (Senior Step)", "Headcount": max(1, rec_lecturers // 2), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 3_100_000, "Monthly_Allowances_TZS": 350_000},
-            {"Category": "Teaching", "Role_Title": "Assistant Lecturer (Entry Step)", "Headcount": max(1, rec_lecturers - 1 - (rec_lecturers // 2)), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 2_000_000, "Monthly_Allowances_TZS": 200_000},
+            {"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Senior Lecturer / Coordinator", "Headcount": 1, "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 4_100_000, "Monthly_Allowances_TZS": 500_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0},
+            {"Category": "Teaching", "Employment_Type": "Full-Time", "Role_Title": "Lecturer (Full-Time)", "Headcount": max(1, ft_ftes - 1), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 2_900_000, "Monthly_Allowances_TZS": 300_000, "Annual_Contact_Hrs": 0, "Hourly_Rate_TZS": 0},
+            {"Category": "Teaching", "Employment_Type": "Part-Time", "Role_Title": "Visiting Specialist / Part-Time Lecturer", "Headcount": max(1, int(round(pt_hrs / 60.0))), "Allocation_%": 100, "Monthly_Gross_Salary_TZS": 0, "Monthly_Allowances_TZS": 0, "Annual_Contact_Hrs": 60, "Hourly_Rate_TZS": 45_000},
         ] + get_default_staff()[get_default_staff()["Category"] != "Teaching"].to_dict("records")
         st.session_state.staff_df = pd.DataFrame(auto_rows)
         st.rerun()
-    edited_staff = st.data_editor(st.session_state.staff_df, num_rows="dynamic", use_container_width=True, key="staff_ed")
+    edited_staff = st.data_editor(
+        st.session_state.staff_df, num_rows="dynamic", use_container_width=True, key="staff_ed",
+        column_config={
+            "Category": st.column_config.SelectboxColumn("Category", options=["Teaching", "Program-Support", "Central-Admin"]),
+            "Employment_Type": st.column_config.SelectboxColumn("Employment_Type", options=["Full-Time", "Part-Time"]),
+        },
+    )
+
 
 with tab3:
     st.subheader("Multi-Facility Costing (Owned vs. Rented vs. New Construction)")
