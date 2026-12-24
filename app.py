@@ -38,9 +38,14 @@ if not st.session_state.authenticated:
 
 
 
-for key, fn in [("catalog_df", get_default_catalog), ("curriculum_df", get_default_curriculum), ("staff_df", get_default_staff)]:
+for key, path, fn in [
+    ("catalog_df", "data/price_catalog.csv", get_default_catalog),
+    ("curriculum_df", "data/curriculum_template.csv", get_default_curriculum),
+    ("staff_df", "data/staff_roster.csv", get_default_staff),
+]:
     if key not in st.session_state:
-        st.session_state[key] = fn()
+        st.session_state[key] = load_from_github_or_default(path, fn)
+
 st.title("🏛️ HEPIA EduCost — Academic Program Costing & Tariff Portal")
 
 st.markdown("**Lead Health Economist Decision Support System** — Raw Curriculum Auto-Parser (PDF/Word/Excel/CSV), Teaching & Non-Teaching Payroll, Multi-Facility Appraisal, and 10-Year Tariff Optimization.")
