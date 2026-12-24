@@ -109,6 +109,6 @@ def run_10_year_projection(curriculum_df: pd.DataFrame, catalog_df: pd.DataFrame
             cm = max(1.0, blended * (1.0 - params["fee_leakage_rate"]) - (cc2_var + svc_u) * buf)
             vtot = (cc2_var + svc_u) * buf * st_cnt
             steady_be = {"BreakEven_Students_Owned": np.ceil((tc_a - vtot) / cm), "BreakEven_Students_Rented": np.ceil((tc_b - vtot) / cm), "BreakEven_Students_NewBuild": np.ceil((tc_c - vtot) / cm)}
-            steady_bd = {"CC0: Pre-Launch": cc0, "CC1A: Teaching Payroll": cc1_t, "CC1B: Non-Teaching Payroll": cc1_nt, "CC2: Consumables & Field": cc2, "CC3: Equipment": cc3, "CC4A: Owned": cc4_a, "CC4B: Rented": cc4_b, "CC4C: New Build": cc4_c, "CC5: Admin & Marketing": cc5, "CC6: Contingency": (base_nf + cc4_b) * params["contingency_buffer_rate"]}
-    return {"projections": pd.DataFrame(rows), "priced_curriculum": priced, "cohorts": cohorts, "breakdown": steady_bd, "breakeven": steady_be, "appraisal": {"NPV_Owned_TZS": calculate_npv(r, cf_a), "NPV_Rented_TZS": calculate_npv(r, cf_b), "NPV_NewBuild_TZS": calculate_npv(r, cf_c), "IRR_Owned_%": calculate_irr(cf_a) * 100, "IRR_Rented_%": calculate_irr(cf_b) * 100, "IRR_NewBuild_%": calculate_irr(cf_c) * 100}, "facility_area_m2": peak_fac["Total_Area_m2"], "build_capex_tzs": peak_fac["Build_CAPEX_Total_TZS"]}
-    
+                appr = {"NPV_Owned_TZS": calculate_npv(r, cf_a), "NPV_Rented_TZS": calculate_npv(r, cf_b), "NPV_NewBuild_TZS": calculate_npv(r, cf_c), "IRR_Owned_%": calculate_irr(cf_a) * 100, "IRR_Rented_%": calculate_irr(cf_b) * 100, "IRR_NewBuild_%": calculate_irr(cf_c) * 100}
+    return {"projections": pd.DataFrame(rows), "priced_curriculum": priced, "cohorts": cohorts, "breakdown": steady_bd, "breakeven": steady_be, "appraisal": appr}
+
