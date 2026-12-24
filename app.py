@@ -178,30 +178,19 @@ with tab4:
 with tab5:
     from engine.tariff_ui import render_tab5
     render_tab5(results, steady_row, proposed_yr1_tuition, program_years, include_input_vat)
-    g1, g2, g3 = st.columns(3)
-    for col_box, lbl, m_val, bar_col in [
-
-    for col_box, lbl, m_val, bar_col in [
-        (g1, "1. Basic Cost Margin (%)", margin_basic_pct, "#2563eb"),
-        (g2, "2. Competitive Margin (%)", margin_comp_pct, "#16a34a"),
-        (g3, "3. New-Build Margin (%)", margin_build_pct, "#d97706"),
-    ]:
-        fig_g = go.Figure(go.Indicator(
-            mode="gauge+number", value=m_val, number={"suffix": "%", "font": {"size": 24}},
-            title={"text": lbl, "font": {"size": 14}},
-            gauge={"axis": {"range": [0, 100]}, "bar": {"color": bar_col}},
-        ))
-        fig_g.update_layout(height=210, margin=dict(l=20, r=20, t=40, b=10))
+        g1, g2, g3 = st.columns(3)
+    gauges = [(g1, "1. Basic Cost Margin (%)", margin_basic_pct, "#2563eb"), (g2, "2. Competitive Margin (%)", margin_comp_pct, "#16a34a"), (g3, "3. New-Build Margin (%)", margin_build_pct, "#d97706")]
+    for col_box, lbl, m_val, bar_col in gauges:
+        fig_g = go.Figure(go.Indicator(mode="gauge+number", value=m_val, number={"suffix": "%", "font": {"size": 22}}, title={"text": lbl, "font": {"size": 13}}, gauge={"axis": {"range": [0, 100]}, "bar": {"color": bar_col}}))
+        fig_g.update_layout(height=200, margin=dict(l=15, r=15, t=35, b=10))
         col_box.plotly_chart(fig_g, use_container_width=True)
 
     bench_df = pd.concat([comp_df[["Institution", "Category", "Annual_Tuition_TZS"]], pd.DataFrame([
         {"Institution": "OUR LOCAL TARIFF (Yr 1)", "Category": "Our Tariff", "Annual_Tuition_TZS": proposed_yr1_tuition},
-        {"Institution": "1. Basic Cost + Profit Tariff", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_basic},
-        {"Institution": "2. Below Competitors (+Profit)", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_comp},
+        {"Institution": "1. Basic Cost + Profit", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_basic},
+        {"Institution": "2. Below Peers (+Profit)", "Category": "Recommended Options", "Annual_Tuition_TZS": tariff_comp},
         {"Institution": "Break-Even (Owned)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Owned_TZS"]},
         {"Institution": "Break-Even (Rented)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_Rented_TZS"]},
         {"Institution": "Break-Even (New Build)", "Category": "Cost Floor", "Annual_Tuition_TZS": steady_row["Unit_Cost_NewBuild_TZS"]},
     ])], ignore_index=True)
     st.plotly_chart(px.bar(bench_df.sort_values("Annual_Tuition_TZS"), x="Annual_Tuition_TZS", y="Institution", color="Category", orientation="h", title="Market Tariff Positioning vs. Internal Cost Floors (TZS)"), use_container_width=True)
-
-
