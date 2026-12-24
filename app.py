@@ -195,13 +195,14 @@ with tab5:
     margin_basic_pct = (profit_basic / tariff_basic) * 100 if tariff_basic > 0 else 0.0
     vs_comp_1 = ((tariff_basic - avg_private_comp) / avg_private_comp) * 100
 
-    # Option 2: Below Competitors + Positive Profit (Incremental Cost + Scale Target)
+        # Option 2: True Net Profit Below Competitors (Target-Costing & Scale Optimization)
     tariff_comp = round(avg_private_comp * (1.0 - comp_undercut), -4)
     inc_unit = (results["priced_curriculum"]["Total_Module_Direct_Cost_Per_Student_TZS"].sum() / program_years) * (1.18 if include_input_vat else 1.0) + 145_000
-    profit_comp = tariff_comp - inc_unit
-    margin_comp_pct = (profit_comp / tariff_comp) * 100 if tariff_comp > 0 else 0.0
     fixed_pool = max(0.0, (basic_cash_unit - inc_unit) * steady_row["Active_Students"])
-    scale_n = int(round(fixed_pool / max(1.0, profit_comp * (1.0 - target_margin))))
+    req_students_for_net_profit = int(np.ceil(fixed_pool / max(1.0, (tariff_comp * (1.0 - target_margin)) - inc_unit)))
+    optimized_unit_cost_2 = inc_unit + (fixed_pool / max(1, req_students_for_net_profit))
+    net_profit_comp = tariff_comp - optimized_unit_cost_2
+    net_margin_comp_pct = (net_profit_comp / tariff_comp) * 100 if tariff_comp > 0 else 0.0
 
     # Option 3: Full Capital & New Construction Cost + Fluctuating Profit Margin
     tariff_build = round((steady_row["Unit_Cost_NewBuild_TZS"] / (1.0 - target_margin)), -4)
@@ -216,8 +217,9 @@ with tab5:
     c1, c2, c3 = st.columns(3)
     with c1:
         render_card("1. Basic Operating + Profit", tariff_basic, basic_cash_unit, profit_basic, margin_basic_pct, f"{vs_comp_1:+.1f}% vs. Peers", f"Guaranteed {target_margin*100:.0f}% cash profit", "#2563eb")
-    with c2:
-        render_card("2. Below Peers + Profit", tariff_comp, inc_unit, profit_comp, margin_comp_pct, f"-{comp_undercut*100:.0f}% Below Peers (TZS {avg_private_comp:,.0f})", f"Full fixed profit at {scale_n} students", "#16a34a")
+        with c2:
+        render_card("2. Below Peers + True Net Profit", tariff_comp, optimized_unit_cost_2, net_profit_comp, net_margin_comp_pct, f"-{comp_undercut*100:.0f}% Below Peers (TZS {avg_private_comp:,.0f})", f"Achieved at {req_students_for_net_profit} total students ({int(np.ceil(req_students_for_net_profit/program_years))}/yr intake)", "#16a34a")
+
     with c3:
         render_card("3. Full New-Build + Profit", tariff_build, steady_row["Unit_Cost_NewBuild_TZS"], profit_build, margin_build_pct, f"{vs_comp_3:+.1f}% vs. Peers", f"Covers new build + {target_margin*100:.0f}% profit", "#d97706")
 
